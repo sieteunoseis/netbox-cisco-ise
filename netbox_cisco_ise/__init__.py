@@ -9,7 +9,7 @@ import logging
 
 from netbox.plugins import PluginConfig
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +71,12 @@ class CiscoISEConfig(PluginConfig):
         # ]
         # If empty, shows tab for ALL endpoints with a MAC address
         "endpoint_mappings": [],
+        # NAD Sync dashboard (Plugins > Cisco ISE > NAD Sync)
+        "sync_netbox_statuses": ["active"],  # NetBox device statuses expected in ISE
+        "sync_netbox_roles": [],  # device role slugs expected in ISE; empty = all roles
+        "sync_ignore_ise_prefixes": [],  # ISE NAD name prefixes to leave out of the diff
+        "sync_stale_statuses": ["decommissioning", "offline"],  # NetBox statuses that make an ISE NAD stale
+        "sync_cache_timeout": 900,  # seconds to cache the report
     }
 
     def ready(self):

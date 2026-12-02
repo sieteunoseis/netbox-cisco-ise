@@ -1,0 +1,25 @@
+{% extends 'base/layout.html' %}
+
+{% block title %}Cisco ISE NAD Sync{% endblock %}
+
+{% block controls %}
+<div class="btn-list">
+    <a href="?refresh=1" class="btn btn-outline-primary"><i class="mdi mdi-refresh"></i> Refresh from ISE</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="ise-sync-content"
+     hx-get="{% url 'plugins:netbox_cisco_ise:sync_content' %}{% if refresh %}?refresh=1{% endif %}"
+     hx-trigger="load"
+     hx-swap="innerHTML">
+    <div class="d-flex justify-content-center align-items-center py-5">
+        <div class="text-center">
+            <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="text-muted mb-0">Comparing NetBox devices with ISE network devices&hellip;</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

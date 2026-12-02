@@ -268,6 +268,38 @@ class ISESettingsView(LoginRequiredMixin, PermissionRequiredMixin, View):
         )
 
 
+class ISESyncView(LoginRequiredMixin, PermissionRequiredMixin, View):
+    """NAD sync dashboard shell; the report loads via htmx because the ISE pull takes a while."""
+
+    permission_required = "dcim.view_device"
+
+    def get(self, request):
+        return render(request, "netbox_cisco_ise/sync.html", {"refresh": bool(request.GET.get("refresh"))})
+
+
+class ISESyncContentView(LoginRequiredMixin, PermissionRequiredMixin, View):
+    """HTMX endpoint: build (or read cached) ISE <-> NetBox NAD diff."""
+
+    permission_required = "dcim.view_device"
+
+    def get(self, request):
+        from .sync import get_report, get_sync_settings
+
+        client = get_client()
+        context = {
+            "settings": get_sync_settings(),
+            "ise_url": settings.PLUGINS_CONFIG.get("netbox_cisco_ise", {}).get("ise_url", "").rstrip("/"),
+        }
+        if not client:
+            context["error"] = "Cisco ISE not configured. Configure the plugin in NetBox settings."
+        else:
+            try:
+                context["report"] = get_report(client, refresh=bool(request.GET.get("refresh")))
+            except RuntimeError as e:
+                context["error"] = str(e)
+        return HttpResponse(render_to_string("netbox_cisco_ise/sync_content.html", context, request=request))
+
+
 class TestConnectionView(View):
     """Test connection to ISE API."""
 

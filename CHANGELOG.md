@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-02
+
+### Added
+- **NAD Sync dashboard** (Cisco ISE > NAD Sync): read-only diff of NetBox devices vs ISE Network Access Devices
+  - NetBox devices missing from ISE (matched by name / virtual chassis name, then exact-IP ERS lookup)
+  - ISE NADs missing from NetBox (checked against every NetBox device name, VC name and primary IP)
+  - Stale in ISE: NADs whose NetBox device is decommissioning/offline
+  - Name mismatches found by IP
+  - Report is cached (`sync_cache_timeout`, default 900s); "Refresh from ISE" rebuilds it
+- Settings `sync_netbox_statuses`, `sync_netbox_roles`, `sync_ignore_ise_prefixes`, `sync_stale_statuses`, `sync_cache_timeout`
+
 ## [0.2.0] - 2026-11-17
 
 ### Added

@@ -1,0 +1,162 @@
+{% if error %}
+<div class="alert alert-warning"><i class="mdi mdi-alert"></i> {{ error }}</div>
+{% else %}
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body d-flex flex-wrap gap-4 align-items-center">
+                <div><div class="text-muted small">NetBox devices in scope</div><div class="h3 mb-0">{{ report.netbox_count }}</div></div>
+                <div><div class="text-muted small">ISE NADs</div><div class="h3 mb-0">{{ report.ise_count }}</div></div>
+                <div><div class="text-muted small">Missing from ISE</div><div class="h3 mb-0 {% if report.missing_from_ise %}text-danger{% endif %}">{{ report.missing_from_ise|length }}</div></div>
+                <div><div class="text-muted small">Missing from NetBox</div><div class="h3 mb-0 {% if report.missing_from_netbox %}text-warning{% endif %}">{{ report.missing_from_netbox|length }}</div></div>
+                <div><div class="text-muted small">Stale in ISE</div><div class="h3 mb-0 {% if report.stale_in_ise %}text-warning{% endif %}">{{ report.stale_in_ise|length }}</div></div>
+                <div><div class="text-muted small">Matched by IP</div><div class="h3 mb-0">{{ report.ip_matches|length }}</div></div>
+                <div class="ms-auto text-end small text-muted">
+                    Generated {{ report.generated_at|date:"Y-m-d H:i:s" }}
+                    {% if report.cached %}<span class="badge text-bg-secondary ms-1"><i class="mdi mdi-cached"></i> Cached</span>{% endif %}
+                    <div>
+                        Status: {{ settings.statuses|join:", "|default:"any" }} &middot;
+                        Roles: {{ settings.roles|join:", "|default:"any" }}
+                        {% if report.ise_ignored %}&middot; {{ report.ise_ignored }} NAD(s) ignored by prefix ({{ settings.ignore_prefixes|join:", " }}){% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header" data-bs-toggle="collapse" data-bs-target="#sync-missing-ise" style="cursor: pointer;">
+        <h5 class="card-title mb-0">
+            <i class="mdi mdi-shield-off-outline"></i> NetBox devices missing from ISE
+            <span class="badge text-bg-danger ms-2">{{ report.missing_from_ise|length }}</span>
+            <i class="mdi mdi-chevron-down float-end"></i>
+        </h5>
+    </div>
+    <div id="sync-missing-ise" class="collapse show">
+        <div class="card-body">
+            <p class="text-muted small mb-2">No ISE NAD matches the device name (or virtual chassis name) or its primary IP. Subnet-defined NADs are not matched by IP.</p>
+            {% if report.missing_from_ise %}
+            <div class="table-responsive">
+                <table class="table table-hover table-sm align-middle">
+                    <thead><tr><th>Device</th><th>Status</th><th>Role</th><th>Site</th><th>Primary IP</th></tr></thead>
+                    <tbody>
+                    {% for row in report.missing_from_ise %}
+                    <tr>
+                        <td><a href="{{ row.url }}">{{ row.name }}</a>{% if row.match_name != row.name %} <span class="text-muted small">(VC {{ row.match_name }})</span>{% endif %}</td>
+                        <td><span class="badge text-bg-{{ row.status_color }}">{{ row.status }}</span></td>
+                        <td>{{ row.role }}</td>
+                        <td>{% if row.site_url %}<a href="{{ row.site_url }}">{{ row.site }}</a>{% endif %}</td>
+                        <td>{% if row.primary_ip %}<code>{{ row.primary_ip }}</code>{% else %}<span class="text-muted">&mdash;</span>{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="mb-0 text-muted"><i class="mdi mdi-check-circle-outline"></i> Every in-scope NetBox device is in ISE.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header" data-bs-toggle="collapse" data-bs-target="#sync-missing-nb" style="cursor: pointer;">
+        <h5 class="card-title mb-0">
+            <i class="mdi mdi-database-off-outline"></i> ISE NADs missing from NetBox
+            <span class="badge text-bg-warning ms-2">{{ report.missing_from_netbox|length }}</span>
+            <i class="mdi mdi-chevron-down float-end"></i>
+        </h5>
+    </div>
+    <div id="sync-missing-nb" class="collapse">
+        <div class="card-body">
+            <p class="text-muted small mb-2">No NetBox device of any status or role has this name, virtual chassis name, or (for IP-named NADs) primary IP.</p>
+            {% if report.missing_from_netbox %}
+            <div class="table-responsive">
+                <table class="table table-hover table-sm align-middle">
+                    <thead><tr><th>ISE name</th><th>Description</th><th>NetBox search</th></tr></thead>
+                    <tbody>
+                    {% for nad in report.missing_from_netbox %}
+                    <tr>
+                        <td><code>{{ nad.name }}</code></td>
+                        <td>{{ nad.description|default:"" }}</td>
+                        <td><a href="{% url 'search' %}?q={{ nad.name|urlencode }}" class="small"><i class="mdi mdi-magnify"></i> Search</a></td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="mb-0 text-muted"><i class="mdi mdi-check-circle-outline"></i> Every ISE NAD has a NetBox device.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header" data-bs-toggle="collapse" data-bs-target="#sync-stale" style="cursor: pointer;">
+        <h5 class="card-title mb-0">
+            <i class="mdi mdi-delete-clock-outline"></i> Stale in ISE
+            <span class="badge text-bg-warning ms-2">{{ report.stale_in_ise|length }}</span>
+            <i class="mdi mdi-chevron-down float-end"></i>
+        </h5>
+    </div>
+    <div id="sync-stale" class="collapse show">
+        <div class="card-body">
+            <p class="text-muted small mb-2">ISE NAD whose NetBox device is {{ settings.stale_statuses|join:" / " }}: candidates for removal from ISE.</p>
+            {% if report.stale_in_ise %}
+            <div class="table-responsive">
+                <table class="table table-hover table-sm align-middle">
+                    <thead><tr><th>ISE name</th><th>NetBox device</th><th>Status</th><th>Role</th><th>Site</th></tr></thead>
+                    <tbody>
+                    {% for row in report.stale_in_ise %}
+                    <tr>
+                        <td><code>{{ row.ise_name }}</code></td>
+                        <td><a href="{{ row.url }}">{{ row.name }}</a></td>
+                        <td><span class="badge text-bg-{{ row.status_color }}">{{ row.status }}</span></td>
+                        <td>{{ row.role }}</td>
+                        <td>{% if row.site_url %}<a href="{{ row.site_url }}">{{ row.site }}</a>{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="mb-0 text-muted"><i class="mdi mdi-check-circle-outline"></i> No stale NADs.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if report.ip_matches %}
+<div class="card mb-3">
+    <div class="card-header" data-bs-toggle="collapse" data-bs-target="#sync-ipmatch" style="cursor: pointer;">
+        <h5 class="card-title mb-0">
+            <i class="mdi mdi-rename-outline"></i> Name mismatch (matched by IP)
+            <span class="badge text-bg-info ms-2">{{ report.ip_matches|length }}</span>
+            <i class="mdi mdi-chevron-down float-end"></i>
+        </h5>
+    </div>
+    <div id="sync-ipmatch" class="collapse">
+        <div class="card-body">
+            <p class="text-muted small mb-2">In ISE under a different name; consider renaming one side.</p>
+            <div class="table-responsive">
+                <table class="table table-hover table-sm align-middle">
+                    <thead><tr><th>NetBox device</th><th>ISE name</th><th>Primary IP</th><th>Site</th></tr></thead>
+                    <tbody>
+                    {% for row in report.ip_matches %}
+                    <tr>
+                        <td><a href="{{ row.url }}">{{ row.name }}</a></td>
+                        <td><code>{{ row.ise_name }}</code></td>
+                        <td><code>{{ row.primary_ip }}</code></td>
+                        <td>{% if row.site_url %}<a href="{{ row.site_url }}">{{ row.site }}</a>{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endif %}

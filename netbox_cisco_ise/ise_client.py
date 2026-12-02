@@ -371,6 +371,38 @@ class ISEClient:
 
         return nad_info
 
+    def list_network_devices(self) -> List[Dict[str, Any]]:
+        """
+        List every NAD (id, name, description) by paging the ERS list endpoint.
+
+        Only the summary list is fetched: NAD details carry shared secrets and would
+        take one request per device.
+
+        Raises:
+            RuntimeError: if any page fails, so a partial list is never diffed.
+        """
+        devices: List[Dict[str, Any]] = []
+        page = 1
+        while True:
+            result = self._make_ers_request("/networkdevice", params={"size": 100, "page": page})
+            if "error" in result:
+                raise RuntimeError(f"ISE NAD list failed on page {page}: {result['error']}")
+            search_result = result.get("SearchResult", {})
+            rows = search_result.get("resources", [])
+            devices.extend(
+                {"id": r.get("id"), "name": r.get("name") or "", "description": r.get("description") or ""}
+                for r in rows
+            )
+            if not rows or not search_result.get("nextPage"):
+                return devices
+            page += 1
+
+    def find_network_device_name_by_ip(self, ip_address: str) -> Optional[str]:
+        """Return the name of the NAD whose IP exactly matches, or None (no details fetched)."""
+        result = self._make_ers_request("/networkdevice", params={"filter": f"ipaddress.EQ.{ip_address}"})
+        resources = result.get("SearchResult", {}).get("resources", []) if "error" not in result else []
+        return resources[0].get("name") if resources else None
+
     def _parse_device_groups(self, groups: List[str]) -> Dict[str, str]:
         """
         Parse ISE device group strings into categorized dict.

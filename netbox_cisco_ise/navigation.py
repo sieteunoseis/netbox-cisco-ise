@@ -9,6 +9,16 @@ _menu = PluginMenu(
     label="Cisco ISE",
     groups=(
         (
+            "Reports",
+            (
+                PluginMenuItem(
+                    link="plugins:netbox_cisco_ise:sync",
+                    link_text="NAD Sync",
+                    permissions=["dcim.view_device"],
+                ),
+            ),
+        ),
+        (
             "Settings",
             (
                 PluginMenuItem(

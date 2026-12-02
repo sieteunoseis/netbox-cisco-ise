@@ -34,6 +34,7 @@ A NetBox plugin that integrates Cisco Identity Services Engine (ISE) with NetBox
 - **Configurable Device Mappings**: Control which devices show the tab and lookup method
 - **API Caching**: Reduces load on ISE with configurable cache timeout
 - **Settings Page**: View configuration and test ISE connection
+- **NAD Sync Dashboard**: Read-only diff of NetBox devices vs ISE Network Access Devices: missing from ISE, missing from NetBox, stale in ISE (NetBox device decommissioning/offline), and name mismatches found by IP
 
 ## Requirements
 
@@ -128,6 +129,16 @@ Optional `PLUGINS_CONFIG["netbox_cisco_ise"]` keys that control where the plugin
 |---------|---------|-------------|
 | `tab_weight` | `9002` | Position of this plugin's tab on object pages (lower = further left). Tabs with equal weight fall back to registration order. |
 | `top_level_menu` | `True` | `True` = own top-level sidebar menu. `False` = items listed under the shared **Plugins** menu, to shorten the sidebar. |
+
+NAD Sync dashboard settings. Devices are in scope when they match these filters **and** a `device_mappings` entry with `"lookup": "nad"`:
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `sync_netbox_statuses` | `["active"]` | NetBox device statuses expected to be in ISE |
+| `sync_netbox_roles` | `[]` | Device role slugs expected to be in ISE; empty = all roles |
+| `sync_ignore_ise_prefixes` | `[]` | ISE NAD name prefixes left out of the diff |
+| `sync_stale_statuses` | `["decommissioning", "offline"]` | NetBox statuses that mark an ISE NAD as stale |
+| `sync_cache_timeout` | `900` | Seconds the report is cached; **Refresh from ISE** rebuilds it |
 
 ### ISE ERS API Setup
 
